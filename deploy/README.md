@@ -11,87 +11,66 @@
 | 数据目录 | `/var/lib/paper-studio` |
 | 服务 | `systemctl status paper-studio`（127.0.0.1:8788） |
 | 反向代理 | Caddy，自动 HTTPS |
-| 访问限制 | **仅 IP 白名单**（token 已关闭） |
+| 访问限制 | 应用层共享 token（`PAPER_STUDIO_TOKEN`），无 IP 限制 |
 
-## 访问限制
+## 访问控制
 
-站点只有一层保护：**Caddy 的 IP 白名单**。非白名单 IP 直接 403，连应用都碰不到。
+站点对全网开放，保护是**应用层的共享 token**（`/opt/paper-studio/.env` 里的
+`PAPER_STUDIO_TOKEN`）。后端中间件校验所有 `/api/*` 请求，唯独 `/api/health` 放行，
+留给监控和部署自检。前端 HTML/JS 本身不需要 token（里面没有数据）。
 
-当前放行的是本机的实际出口 IP（两个，见下）。
+评委 / 协作者用带 token 的链接打开一次：
 
-> 这台机子上有两个出口 IP —— 查 IP 的网站显示的和实际访问 `*.siruizou.com` 时用的
-> 不是同一个（分流路由）。以 403 页面回显的 `Your IP:` 为准，别信 ipify。
-
-改白名单（服务器上编辑 `/etc/caddy/Caddyfile` 的 `paper-studio.siruizou.com` 块）：
-
-```caddy
-@blocked not remote_ip 203.0.113.10 203.0.113.11 10.0.0.0/8
+```
+https://paper-studio.siruizou.com/?token=<值>
 ```
 
-空格分隔，支持 CIDR。改完：
+前端会把 token 存进 localStorage 并从地址栏抹掉，之后直接访问域名即可。
+换浏览器 / 换设备 / 清了站点数据都要重新用这条链接打开一次。
 
-```bash
-sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-sudo systemctl reload caddy      # ← 必须 reload，不能 restart
-```
+token 值存在服务器 `/root/paper-studio-access-token.txt`，也填进了 Devpost 的
+Testing Instructions。
 
-⚠️ **一定用 `reload` 而不是 `restart`**。reload 是原子的：配置有问题会被拒绝，
-旧配置继续服务；restart 会先停再起，配置一错整台机器上的所有站点一起下线。
-
-⚠️ **出口 IP 变了就进不去了**（换网络、重拨、VPN 都会变）。
-真被挡在外面时 SSH 进机器改白名单，或临时注释掉 `@blocked` 那两行。
-
-## token（当前已关闭）
-
-后端支持一个共享 token，现在留空 = 不校验。要重新打开（比如放开 IP 给评委看，
-就该补回应用层这道锁）：
+### 轮换 token
 
 ```bash
 ssh <your-vm>
-sudo sed -i "s/^PAPER_STUDIO_TOKEN=.*/PAPER_STUDIO_TOKEN=$(openssl rand -hex 16)/" /opt/paper-studio/.env
-sudo grep PAPER_STUDIO_TOKEN /opt/paper-studio/.env      # 记下值
+NEW=$(openssl rand -hex 16)
+sudo sed -i "s|^PAPER_STUDIO_TOKEN=.*|PAPER_STUDIO_TOKEN=$NEW|" /opt/paper-studio/.env
+echo "$NEW" | sudo tee /root/paper-studio-access-token.txt
 sudo systemctl restart paper-studio
 ```
 
-然后用 `https://paper-studio.siruizou.com/?token=<值>` 打开一次即可 ——
-前端会把它存进 localStorage 并从地址栏抹掉，之后直接访问域名就行。
-换浏览器 / 换设备 / 清了站点数据都要重新用这条链接打开一次。
+### 曾经的 IP 白名单
 
-`/api/health` 永远不校验 token，留给监控和部署自检。
+早期版本在 Caddy 里用 `@blocked not remote_ip ...` 做 IP 白名单。2026-08-31 为了让评委
+访问，移除了它、改用上面的 token。改 `/etc/caddy/Caddyfile` 后**必须**先
+`sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile` 再
+`sudo systemctl reload caddy` —— 不能 `restart`：reload 是原子的（配置错了拒绝加载、
+旧配置继续服务），restart 会先停再起，配置一错整台机器上的所有站点一起下线。
 
-## ⚠️ 还差一步：模型凭据
+## 模型凭据（已配置）
 
-**这台 VM 的默认服务账号 scope 里没有 `cloud-platform`**，所以调不了 Vertex AI：
+Vertex AI，通过**用户 ADC**：`/home/siruizou/.config/gcloud/application_default_credentials.json`
+（`gcloud auth application-default login --no-browser` 生成）。systemd 单元以
+`User=siruizou` 运行，`HOME` 指向该用户，google-genai 自动发现这个文件，不用在
+`.env` 里指路径。
 
-```
-现有 scope: devstorage.read_only, logging.write, monitoring.write,
-            service.management.readonly, servicecontrol, trace.append
-```
-
-编辑 `/opt/paper-studio/.env`，三选一：
-
-**A. 最省事 —— Gemini API key**（AI Studio 生成，全球可用）
-```
-GOOGLE_GENAI_USE_VERTEXAI=false
-GOOGLE_API_KEY=<你的 key>
-```
-
-**B. Vertex AI + 服务账号密钥**（比赛材料里"Vertex AI 日志"这条证据更好拿）
 ```
 GOOGLE_GENAI_USE_VERTEXAI=true
-GOOGLE_CLOUD_PROJECT=<有 credits 的 project>
+GOOGLE_CLOUD_PROJECT=gen-lang-client-0072780516
 GOOGLE_CLOUD_LOCATION=global
-GOOGLE_APPLICATION_CREDENTIALS=/opt/paper-studio/sa-key.json
 ```
 
-**C. 给这台 VM 加 scope**（要停机重启，会中断上面跑着的其他服务，谨慎）
-```bash
-gcloud compute instances stop <实例名> --zone=asia-east2-c
-gcloud compute instances set-service-account <实例名> --zone=asia-east2-c --scopes=cloud-platform
-gcloud compute instances start <实例名> --zone=asia-east2-c
-```
+已实测可用 —— `journalctl -u paper-studio` 里能看到 `backend: GoogleLLMVariant.VERTEX_AI`
+的成功流式请求。
 
-改完重启：`sudo systemctl restart paper-studio`
+⚠️ 这台 VM 默认服务账号的 scope 里没有 `cloud-platform`，所以不能靠 VM 自带身份调
+Vertex，走的是上面的用户 ADC。用户 ADC 的刷新令牌可能过期或被撤销；真过期了 Vertex
+调用会 401 —— 重新 `gcloud auth application-default login --no-browser`，再
+`sudo systemctl restart paper-studio` 即可。要换成不会过期的方式：放一份服务账号
+密钥到 VM，`.env` 里加 `GOOGLE_APPLICATION_CREDENTIALS=/opt/paper-studio/sa-key.json`，
+重启服务。
 
 ## 装了什么
 
