@@ -96,11 +96,23 @@ Python    /opt/paper-studio/.venv（google-adk 2.8 + FastAPI + PyMuPDF …）
 
 在本机项目目录执行：
 
+改动小的时候只同步动过的东西，别整树推：
+
 ```bash
 cd web && npm run build && cd ..
+rsync -az server/ <your-vm>:/opt/paper-studio/server/
+rsync -az --delete web/dist/ <your-vm>:/opt/paper-studio/web/dist/
+ssh <your-vm> 'sudo systemctl restart paper-studio'   # 依赖变了才 pip install -e .
+```
+
+整树推的话，`--exclude` 必须带上 `analysis-venv`（agent 算数据用的独立 venv，
+不在版本库里），否则 `--delete` 会把它删掉：
+
+```bash
 rsync -az --delete \
-  --exclude .venv --exclude node_modules --exclude data --exclude __pycache__ \
-  --exclude web/src --exclude web/node_modules --exclude .env --exclude .git \
+  --exclude .venv --exclude analysis-venv --exclude node_modules --exclude data \
+  --exclude __pycache__ --exclude web/src --exclude web/node_modules \
+  --exclude .env --exclude .git \
   ./ <your-vm>:/opt/paper-studio/
 ssh <your-vm> 'cd /opt/paper-studio && ./.venv/bin/pip install -q -e . && sudo systemctl restart paper-studio'
 ```
