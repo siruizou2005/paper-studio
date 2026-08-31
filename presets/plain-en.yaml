@@ -1,0 +1,8 @@
+name: plain-en
+label: 通用 · 纯英文
+description: 不启用学科写作规范，只写英文正文。最轻的起点。
+languages:
+  paper: en
+  companions: []
+  chat: auto
+skills: {}

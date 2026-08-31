@@ -1,0 +1,20 @@
+code: ar
+name_native: العربية
+name_en: Arabic
+engine: xelatex
+preamble:
+  - \usepackage{polyglossia}
+  - \setmainlanguage{arabic}
+  - \setotherlanguage{english}
+  - \newfontfamily\arabicfont[Script=Arabic]{Amiri}
+insert_before: [hyperref]
+# polyglossia 与 babel 互斥，且 RTL 排版下 pdflatex 系字体包全部不适用
+remove_packages: [babel, fontenc, inputenc, lmodern, times, mathptmx]
+rtl: true
+glyph_probe: اختبار التنضيد
+fonts_hint: >-
+  需要 Amiri 字体。安装：tlmgr install amiri，
+  或 Linux 上 apt install texlive-lang-arabic fonts-hosny-amiri。
+term_policy: >-
+  استخدم المصطلحات الأكاديمية العربية الشائعة؛ أبقِ أسماء النماذج
+  ومجموعات البيانات والمقاييس بلغتها الأصلية.

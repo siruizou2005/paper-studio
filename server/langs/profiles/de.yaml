@@ -1,0 +1,13 @@
+code: de
+name_native: Deutsch
+name_en: German
+engine: pdflatex
+preamble:
+  - \usepackage[T1]{fontenc}
+  - \usepackage[ngerman]{babel}
+insert_before: [hyperref]
+# 原文若已有 fontenc，注入时会先移除再按本档案重加，避免选项冲突
+remove_packages: [fontenc]
+term_policy: >-
+  Use the standard academic terminology of German. Keep proper nouns, model names,
+  dataset names and metric names in their original form.

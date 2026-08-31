@@ -1,0 +1,16 @@
+code: zh-Hans
+name_native: 简体中文
+name_en: Chinese (Simplified)
+engine: xelatex
+preamble:
+  - \usepackage[UTF8]{ctex}
+insert_before: [hyperref]
+# 这几个是 pdflatex 时代的字体方案，和 xelatex 的 fontspec 打架
+remove_packages: [fontenc, inputenc, lmodern, times, mathptmx, newtxtext, newtxmath]
+glyph_probe: 中文排版测试
+fonts_hint: >-
+  ctex 会自动挑选系统 CJK 字体。Linux 上若缺字请装 fonts-noto-cjk
+  （apt install fonts-noto-cjk），或用 TeX Live 自带的 fandol。
+term_policy: >-
+  术语用中文学界通行译法；模型名、数据集名、指标名（如 Transformer、ImageNet、BLEU）
+  保留原文；人名不译。

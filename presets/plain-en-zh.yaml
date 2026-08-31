@@ -1,0 +1,8 @@
+name: plain-en-zh
+label: 通用 · 英文 + 中文对照
+description: 不启用学科写作规范，只用模型自身判断。英文正文 + 中文对照版。
+languages:
+  paper: en
+  companions: [zh-Hans]
+  chat: auto
+skills: {}

@@ -1,0 +1,10 @@
+name: econ-en
+label: 经济学 · 纯英文
+description: 只写英文正文，不生成对照版。适合直接投稿。
+languages:
+  paper: en
+  companions: []
+  chat: auto
+skills:
+  resident: []
+  onDemand: [econ-write]

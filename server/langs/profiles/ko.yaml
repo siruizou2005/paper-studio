@@ -1,0 +1,13 @@
+code: ko
+name_native: 한국어
+name_en: Korean
+engine: xelatex
+preamble:
+  - \usepackage{kotex}
+insert_before: [hyperref]
+remove_packages: [fontenc, inputenc, lmodern, times, mathptmx]
+glyph_probe: 한국어 조판 테스트
+fonts_hint: >-
+  kotex 需要 Nanum / Noto 韩文字体。安装：tlmgr install kotex-utf nanumtype1，
+  或 Linux 上 apt install texlive-lang-korean fonts-nanum。
+term_policy: 학술 용어는 국내 학계 통용 번역을 따르고, 모델·데이터셋·지표 이름은 원문 유지.

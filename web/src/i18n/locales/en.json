@@ -1,0 +1,268 @@
+{
+  "app": {
+    "title": "Paper Studio",
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "close": "Close",
+    "confirm": "OK",
+    "back": "Back"
+  },
+  "home": {
+    "title": "My Papers",
+    "new": "New paper",
+    "import": "Import ZIP",
+    "empty": "No papers yet — create one to get started",
+    "created": "Created",
+    "updated": "Updated",
+    "openIt": "Open",
+    "deleteConfirm": "Delete \"{{name}}\"? This cannot be undone.",
+    "wizardTitle": "New paper",
+    "wizardName": "Paper name",
+    "wizardPreset": "Choose a preset",
+    "wizardNoPreset": "No preset",
+    "wizardCreate": "Create",
+    "subtitle": "A LaTeX writing desk — multilingual companions, configurable writing skills",
+    "openLast": "Continue",
+    "justNow": "just now",
+    "minsAgo": "{{n}} min ago",
+    "hoursAgo": "{{n}} h ago",
+    "daysAgo": "{{n}} d ago"
+  },
+  "panel": {
+    "source": "Source",
+    "pdf": "PDF",
+    "companion": "Translation",
+    "sync": "Sync scroll",
+    "compile": "Compile",
+    "compiling": "Compiling…",
+    "download": "Download",
+    "versions": "Versions",
+    "settings": "Settings",
+    "files": "Files",
+    "back": "Back to projects",
+    "unsaved": "unsaved",
+    "save": "Save",
+    "assistant": "Assistant",
+    "downloadZip": "Whole project (ZIP)",
+    "allClosed": "All panels are closed — open one from the toolbar",
+    "upload": "Upload files (or just drop them here)",
+    "dropHint": "Drop to add to this paper"
+  },
+  "chat": {
+    "placeholder": "Ask the assistant to revise the paper, or ask a question…",
+    "send": "Send",
+    "stop": "Stop",
+    "modeWrite": "Write",
+    "modeAsk": "Ask",
+    "newChat": "New chat",
+    "thinking": "Thinking…",
+    "contextAdded": "Selection added",
+    "clearContext": "Remove",
+    "approvalTitle": "The assistant wants to run a shell command",
+    "allow": "Allow",
+    "deny": "Deny",
+    "toolRan": "used {{name}}",
+    "solidify": "Save as skill",
+    "citationWarn": "Citation check",
+    "emptyTitle": "Start writing",
+    "emptyBody": "In <b>Write</b> mode the assistant edits your paper, then compiles, fixes its own errors and snapshots a version.<br/><b>Ask</b> mode never writes files.<br/>Select text in the source or the PDF to bring it into the conversation.",
+    "solidifyEmpty": "Talk to the assistant first — there is nothing to distill yet",
+    "allowRun": "Allow for this turn",
+    "allowRunHint": "Stop asking for the rest of this turn; the next turn asks again"
+  },
+  "settings": {
+    "title": "Project settings",
+    "language": "Languages",
+    "skills": "Writing standards",
+    "model": "Model",
+    "refdirs": "Reference folders",
+    "preset": "Presets",
+    "paperLang": "Paper language",
+    "companions": "Translation languages",
+    "companionsHint": "You can have several at once; each produces main.<code>.tex compiled with its own engine",
+    "chatLang": "Assistant reply language",
+    "chatAuto": "Follow my question",
+    "uiLang": "Interface language",
+    "addCompanion": "Add translation",
+    "generate": "Generate",
+    "generating": "Generating…",
+    "engine": "Engine",
+    "fontsHint": "Fonts needed",
+    "rtl": "Right-to-left",
+    "skillMode": {
+      "off": "Off",
+      "on_demand": "On demand",
+      "resident": "Always on"
+    },
+    "skillModeHint": "\"On demand\": the assistant decides whether to load it. \"Always on\": the full text enters every turn — guaranteed to apply, but costs tokens.",
+    "source": {
+      "builtin": "Built-in",
+      "user": "Mine",
+      "project": "This paper"
+    },
+    "shadowedBy": "Overrides the same-named standard from {{layers}}",
+    "tokens": "~{{n}} tokens",
+    "readonly": "Read-only",
+    "editSkill": "Edit",
+    "copyToEdit": "Copy to edit",
+    "newSkill": "New standard",
+    "importSkill": "Import",
+    "exportSkill": "Export",
+    "savePreset": "Save current setup as a preset",
+    "presetName": "Preset name",
+    "effortAuto": "Effort: auto",
+    "effortLow": "Effort: low",
+    "effortMid": "Effort: medium",
+    "effortHigh": "Effort: high",
+    "effortHint": "How long the model may think before answering; higher is steadier but slower and pricier",
+    "modelHackathon": "Models marked · are below Gemini 3.5 and do not meet the contest rule",
+    "shell": "Terminal",
+    "belowRule": "below 3.5",
+    "customModel": "Custom id set in settings",
+    "effortAutoHint": "Let the model decide how long to think",
+    "effortLowHint": "Fastest; fine for simple rewrites",
+    "effortMidHint": "Thinks longer; steadier on structural edits",
+    "effortHighHint": "Slowest and priciest; save it for hard arguments",
+    "shellAsk": "Terminal: ask",
+    "shellAskHint": "Default. Every command asks you once in the chat",
+    "shellAuto": "Terminal: auto",
+    "shellAutoHint": "Runs inside the sandbox without asking. Writes stay in this project; reference dirs stay read-only",
+    "shellOff": "Terminal: off",
+    "shellOffHint": "No terminal at all — file tools only"
+  },
+  "skillEditor": {
+    "title": "Writing standard editor",
+    "name": "Identifier",
+    "nameHint": "lowercase letters, digits and hyphens",
+    "description": "Description",
+    "descHint": "How the assistant decides when to use this standard (max 1024 chars)",
+    "body": "Standard text",
+    "meta": "Metadata",
+    "persona": "Assistant persona",
+    "translator": "Translator role",
+    "terms": "Terminology policy",
+    "guide": "One-line summary",
+    "domain": "Field",
+    "layer": "Save to",
+    "valid": "Valid",
+    "problems": "{{n}} problem(s)",
+    "references": "Reference files"
+  },
+  "versions": {
+    "title": "Version history",
+    "restore": "Restore this version",
+    "restoreConfirm": "Restore {{id}}? The current state is backed up first.",
+    "files": "{{n}} files",
+    "noDiff": "No changes from the previous version",
+    "added": "added",
+    "deleted": "deleted",
+    "modified": "modified",
+    "binary": "binary file",
+    "none": "No versions yet",
+    "pick": "Pick a version to see what changed"
+  },
+  "compile": {
+    "ok": "Compiled",
+    "failed": "Compile failed",
+    "errors": "{{n}} error(s)",
+    "warnings": "{{n}} warning(s)",
+    "noPdf": "No PDF produced",
+    "issues": "Compile issues",
+    "clean": "No errors or warnings."
+  },
+  "sel": {
+    "addToChat": "Add to chat",
+    "explain": "Explain this",
+    "locate": "Find in source",
+    "fromSource": "Source",
+    "explainPrompt": "Please explain this passage."
+  },
+  "welcome": {
+    "pickLang": "Pick an interface language",
+    "pickLangHint": "Changeable any time in settings — paper language and assistant language are set separately",
+    "whatTitle": "A writing desk for papers",
+    "f1t": "Source · PDF · translation, side by side",
+    "f1b": "LaTeX really compiles on the server, so you see the typeset result as you write. Click anywhere in the PDF to jump to the matching .tex line.",
+    "f2t": "An assistant that checks its own work",
+    "f2b": "Ask it to revise: it compiles, reads the errors, fixes them until the build passes, then snapshots a version — keeping both language versions in step.",
+    "f3t": "Languages and writing rules are yours to configure",
+    "f3b": "Add a companion version in any of 12 languages. Writing skills can be authored, imported, or distilled from a conversation in one click.",
+    "readyTitle": "Take a quick tour?",
+    "readyBody": "About ten steps. Esc or “Skip” leaves at any point.",
+    "tourAfter": "The tour starts on its own once you create a paper.",
+    "startTour": "Start the tour",
+    "gotIt": "Got it",
+    "later": "Maybe later",
+    "next": "Next",
+    "back": "Back",
+    "help": "Guide",
+    "readyBodyHome": "About ten steps. Esc or “Skip” leaves at any point."
+  },
+  "tour": {
+    "skip": "Skip",
+    "next": "Next",
+    "back": "Back",
+    "done": "Start writing",
+    "panels": {
+      "title": "Panel toggles",
+      "body": "Turn the source, PDF and translation columns on and off. On a narrow window, closing the source makes the PDF noticeably wider."
+    },
+    "tree": {
+      "title": "Files",
+      "body": "Everything in the project. The one tagged main is the root file the build starts from."
+    },
+    "editor": {
+      "title": "Source",
+      "body": "⌘S saves and compiles. Select any text and a small menu appears to send it into the conversation."
+    },
+    "pdf": {
+      "title": "PDF",
+      "body": "The compiled result. Click anywhere to jump to the matching .tex line; selected text can go into the conversation too."
+    },
+    "companion": {
+      "title": "Companion version",
+      "body": "The same paper in another language, kept as main.<code>.tex and compiled with its own engine. Switch languages from the dropdown."
+    },
+    "compile": {
+      "title": "Compile",
+      "body": "Build on demand (⌘S works too). Errors raise a red chip next to it — open it to see the offending line."
+    },
+    "chat": {
+      "title": "Assistant",
+      "body": "Write mode edits your .tex and compiles the result; Ask mode never writes a file. ⌘↵ sends."
+    },
+    "solidify": {
+      "title": "Make a correction stick",
+      "body": "Turn the corrections you made in this conversation into a resident writing rule, so you never have to repeat them."
+    },
+    "versions": {
+      "title": "Versions",
+      "body": "Every assistant turn is snapshotted. Read the line-by-line diff, or roll back — the current state is backed up first."
+    },
+    "settings": {
+      "title": "Settings",
+      "body": "Paper language, companions, interface language, writing skills, model and reference directories all live here — along with a way to replay this tour."
+    },
+    "doneHome": "Got it",
+    "homeNew": {
+      "title": "Start here",
+      "body": "Create a paper: pick the language, decide whether you want a companion translation, and choose which writing skills apply."
+    },
+    "homeImport": {
+      "title": "Already have a draft?",
+      "body": "Zip up an existing LaTeX project and drop it in — main file, figures and .bib come along, and you carry on writing."
+    },
+    "homeCard": {
+      "title": "Open one",
+      "body": "Each card shows the paper language, companion languages, active writing skills and version count. Click to enter the workspace."
+    },
+    "homeHelp": {
+      "title": "Come back any time",
+      "body": "This “?” sits on the home page and in the workspace — it reopens this intro and the tour."
+    }
+  }
+}

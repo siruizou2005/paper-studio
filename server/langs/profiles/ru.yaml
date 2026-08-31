@@ -1,0 +1,15 @@
+code: ru
+name_native: Русский
+name_en: Russian
+engine: pdflatex
+preamble:
+  - \usepackage[T2A]{fontenc}
+  - \usepackage[russian,english]{babel}
+insert_before: [hyperref]
+# 西里尔字母必须走 T2A 编码，原文的 T1 fontenc 要先摘掉
+remove_packages: [fontenc]
+glyph_probe: Проверка вёрстки
+fonts_hint: 需要 cm-super（TeX Live 完整安装自带；apt install texlive-lang-cyrillic）。
+term_policy: >-
+  Использовать общепринятые русские научные термины; названия моделей,
+  датасетов и метрик оставлять в оригинале.

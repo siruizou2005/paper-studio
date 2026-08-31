@@ -1,0 +1,14 @@
+code: ja
+name_native: 日本語
+name_en: Japanese
+engine: lualatex
+preamble:
+  - \usepackage{luatexja}
+insert_before: [hyperref]
+remove_packages: [fontenc, inputenc, lmodern, times, mathptmx, newtxtext, newtxmath]
+glyph_probe: 日本語の組版テスト
+fonts_hint: >-
+  luatexja 需要 Harano Aji 字体（本机可能未装）。安装：tlmgr install haranoaji，
+  或 Linux 上 apt install texlive-lang-japanese。
+term_policy: >-
+  学術用語は日本語学界の慣用訳を用いる。モデル名・データセット名・評価指標名は原語のまま。

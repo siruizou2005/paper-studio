@@ -1,0 +1,453 @@
+<title>Paper Studio Architecture</title>
+<meta name="description" content="System architecture for Paper Studio: browser SPA, FastAPI + Google ADK on Compute Engine, Gemini 3.7 Flash on Vertex AI, and the compile-verify-snapshot loop." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
+
+<style>
+  :root {
+    --ground: #fbfcfd;
+    --surface: #ffffff;
+    --raise: #f3f6f8;
+    --ink: #18212a;
+    --muted: #4b5e6a;
+    --line: #d6dee5;
+    --accent: #1668dc;
+    --accent-bg: #e9f2fd;
+    --warn: #a85d00;
+    --warn-bg: #f8efe2;
+    --shadow: 0 1px 2px rgba(20, 35, 45, .04), 0 8px 24px -12px rgba(20, 35, 45, .12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #10161a;
+      --surface: #1c262e;
+      --raise: #151d23;
+      --ink: #e6edf1;
+      --muted: #94a5af;
+      --line: #2c373f;
+      --accent: #5ea0f2;
+      --accent-bg: #182f45;
+      --warn: #e0a256;
+      --warn-bg: #2c2214;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 30px -14px rgba(0, 0, 0, .5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #10161a;
+    --surface: #1c262e;
+    --raise: #151d23;
+    --ink: #e6edf1;
+    --muted: #94a5af;
+    --line: #2c373f;
+    --accent: #5ea0f2;
+    --accent-bg: #182f45;
+    --warn: #e0a256;
+    --warn-bg: #2c2214;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 30px -14px rgba(0, 0, 0, .5);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 64px) clamp(18px, 4vw, 44px) 72px;
+  }
+
+  header { margin-bottom: 40px; }
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  h1 {
+    font-size: clamp(28px, 4.4vw, 44px);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.08;
+    text-wrap: balance;
+    margin: 0 0 14px;
+  }
+  .dek {
+    font-size: clamp(15px, 1.7vw, 17.5px);
+    color: var(--muted);
+    max-width: 64ch;
+    margin: 0 0 22px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    padding: 5px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .chip.hot { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+
+  figure {
+    margin: 0 0 28px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .fig-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 16px 22px 0;
+    flex-wrap: wrap;
+  }
+  .fig-tag {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .fig-title { font-size: 15px; font-weight: 600; }
+  .canvas {
+    padding: 14px 22px 4px;
+    overflow-x: auto;
+  }
+  .diagram {
+    display: block;
+    width: 100%;
+    min-width: 620px;
+    height: auto;
+    color: var(--ink);
+  }
+  figcaption {
+    padding: 6px 22px 20px;
+    font-size: 13.5px;
+    color: var(--muted);
+    max-width: 88ch;
+  }
+  figcaption code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .92em;
+    background: var(--raise);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--ink);
+  }
+
+  /* shared diagram element styling — driven only through tokens */
+  .diagram text { fill: currentColor; font-family: "IBM Plex Sans", sans-serif; }
+  .diagram .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .diagram .t-title { font-size: 13px; font-weight: 600; }
+  .diagram .t-strong { font-size: 13.5px; font-weight: 700; }
+  .diagram .t-sub { font-size: 9.5px; fill: var(--muted); }
+  .diagram .t-lbl { font-size: 9.5px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: currentColor; stroke-width: 1.25; }
+  .diagram .box.strong { stroke-width: 1.9; }
+  .diagram .box.dash { stroke-dasharray: 4 3; }
+  .diagram .cloud { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; }
+  .diagram .cloud-box { fill: var(--surface); stroke: var(--accent); stroke-width: 1.4; }
+  .diagram .cloud-label { fill: var(--accent); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; }
+  .diagram .edge { stroke: currentColor; stroke-width: 1.4; fill: none; }
+  .diagram .edge.accent { stroke: var(--accent); }
+  .diagram .edge.warn { stroke: var(--warn); stroke-width: 1.6; stroke-dasharray: 5 3; }
+  .diagram .diamond { fill: var(--raise); stroke: currentColor; stroke-width: 1.4; }
+  .diagram .ah-neutral { fill: currentColor; }
+  .diagram .ah-accent { fill: var(--accent); }
+  .diagram .ah-warn { fill: var(--warn); }
+  .diagram .warn-text { fill: var(--warn); font-size: 9.5px; }
+  .diagram .accent-text { fill: var(--accent); font-size: 9.5px; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 30px;
+    padding: 16px 20px;
+    margin: 0 0 34px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--raise);
+    font-size: 13px;
+  }
+  .legend div { display: flex; align-items: center; gap: 9px; }
+  .swatch { width: 26px; height: 0; border-top-width: 2px; border-top-style: solid; flex: none; }
+  .swatch.box { height: 16px; border: 1.4px solid currentColor; border-radius: 3px; background: var(--surface); }
+  .swatch.cloud { height: 16px; border: 1.5px solid var(--accent); border-radius: 3px; background: var(--accent-bg); }
+  .swatch.dash { border-top-style: dashed; border-top-color: currentColor; }
+  .swatch.warn { border-top-style: dashed; border-top-color: var(--warn); }
+
+  h2.notes-h {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 14px;
+  }
+  .notes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 40px; }
+  .note {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 13px 16px;
+    background: var(--surface);
+  }
+  .note b { display: block; font-size: 13.5px; margin-bottom: 3px; }
+  .note span { font-size: 13px; color: var(--muted); }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    a { transition: color .12s ease; }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">All Things Agentic Hackathon &middot; Taskmaster</p>
+    <h1>Paper Studio Architecture</h1>
+    <p class="dek">
+      An autonomous LaTeX writing agent. You describe a revision in plain language; the
+      backend runs it all the way to a build that compiles, verifies its own glyphs, and
+      audits every citation before saving a version.
+    </p>
+    <div class="chips">
+      <span class="chip hot">Gemini 3.7 Flash</span>
+      <span class="chip hot">Google ADK 2.8 &middot; Python</span>
+      <span class="chip hot">Google Compute Engine</span>
+      <span class="chip">FastAPI &middot; SSE</span>
+      <span class="chip">React &middot; TypeScript</span>
+      <span class="chip">TeX Live</span>
+    </div>
+  </header>
+
+  <figure>
+    <div class="fig-head">
+      <span class="fig-tag">Figure 1</span>
+      <span class="fig-title">System &mdash; one Compute Engine VM, front to back</span>
+    </div>
+    <div class="canvas">
+      <svg class="diagram" viewBox="0 0 1000 632" role="img"
+           aria-label="The browser SPA talks over HTTPS to Caddy on a Google Compute Engine VM; Caddy proxies to FastAPI, which hands each chat turn to an ADK Runner and LlmAgent. The agent calls Gemini 3.7 Flash on Vertex AI, queries external scholarly APIs, and drives file edits through a compile-verify-snapshot pipeline. Project store, SQLite sessions, and an analysis virtualenv sit on the same VM.">
+        <defs>
+          <marker id="ah-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="ah-neutral" />
+          </marker>
+          <marker id="ah-a-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="ah-accent" />
+          </marker>
+          <marker id="ah-a-warn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="ah-warn" />
+          </marker>
+        </defs>
+
+        <!-- Browser -->
+        <rect class="box" x="150" y="20" width="360" height="58" rx="8" />
+        <text class="t-title" x="330" y="42" text-anchor="middle">Browser SPA</text>
+        <text class="mono t-sub" x="330" y="60" text-anchor="middle">React &#183; TypeScript &#183; Zustand &#183; CodeMirror &#183; pdf.js</text>
+
+        <!-- browser <-> caddy -->
+        <line class="edge" x1="330" y1="78" x2="330" y2="112" marker-start="url(#ah-a)" marker-end="url(#ah-a)" />
+        <text class="mono t-lbl" x="340" y="99" text-anchor="start">requests + SSE / HTTPS</text>
+
+        <!-- GCE boundary -->
+        <rect class="cloud" x="40" y="116" width="586" height="474" rx="12" />
+        <text class="mono cloud-label" x="58" y="137" text-anchor="start">GOOGLE COMPUTE ENGINE &#183; asia-east2-c</text>
+
+        <!-- Caddy -->
+        <rect class="box" x="150" y="150" width="360" height="46" rx="8" />
+        <text class="t-title" x="330" y="169" text-anchor="middle">Caddy</text>
+        <text class="mono t-sub" x="330" y="185" text-anchor="middle">automatic HTTPS &#183; shared-token guard</text>
+        <line class="edge" x1="330" y1="196" x2="330" y2="228" marker-end="url(#ah-a)" />
+        <text class="mono t-lbl" x="340" y="216" text-anchor="start">proxy &#8594; :8788</text>
+
+        <!-- FastAPI -->
+        <rect class="box" x="150" y="230" width="360" height="46" rx="8" />
+        <text class="t-title" x="330" y="249" text-anchor="middle">FastAPI</text>
+        <text class="mono t-sub" x="330" y="265" text-anchor="middle">REST + SSE &#183; serves the built SPA</text>
+        <line class="edge" x1="330" y1="276" x2="330" y2="312" marker-end="url(#ah-a)" />
+
+        <!-- ADK -->
+        <rect class="box strong" x="120" y="316" width="420" height="80" rx="8" />
+        <text class="t-strong" x="330" y="339" text-anchor="middle">ADK Runner + LlmAgent</text>
+        <text class="mono t-sub" x="330" y="356" text-anchor="middle">Google ADK 2.8 (Python) &#183; DatabaseSessionService</text>
+        <text class="mono t-sub" x="330" y="374" text-anchor="middle">EnvironmentToolset (sandbox) &#183; SkillToolset</text>
+        <text class="mono t-sub" x="330" y="389" text-anchor="middle">FunctionTool: paper search / compile self-check</text>
+
+        <!-- Vertex AI -->
+        <rect class="cloud-box" x="660" y="322" width="300" height="60" rx="8" />
+        <text class="cloud-label" x="810" y="345" text-anchor="middle" style="letter-spacing:.04em">Vertex AI</text>
+        <text class="mono t-sub" x="810" y="363" text-anchor="middle">Gemini 3.7 Flash &#183; global endpoint</text>
+        <line class="edge accent" x1="540" y1="360" x2="656" y2="356" marker-start="url(#ah-a-accent)" marker-end="url(#ah-a-accent)" />
+        <text class="mono accent-text" x="598" y="350" text-anchor="middle">generate</text>
+
+        <!-- external APIs -->
+        <rect class="box dash" x="660" y="420" width="300" height="58" rx="8" />
+        <text class="t-title" x="810" y="441" text-anchor="middle" style="font-size:12px">Semantic Scholar &#183; arXiv &#183; Crossref</text>
+        <text class="mono t-sub" x="810" y="458" text-anchor="middle">public scholarly APIs (third-party)</text>
+        <line class="edge" x1="540" y1="378" x2="656" y2="440" marker-start="url(#ah-a)" marker-end="url(#ah-a)" />
+        <text class="mono t-lbl" x="576" y="405" text-anchor="start">search &#183; get_bibtex</text>
+
+        <!-- pipeline -->
+        <rect class="box" x="120" y="424" width="420" height="52" rx="8" />
+        <text class="t-title" x="330" y="444" text-anchor="middle" style="font-size:12px">Compile &#183; Verify &#183; Snapshot pipeline</text>
+        <text class="mono t-sub" x="330" y="461" text-anchor="middle">TeX Live &#183; PyMuPDF &#183; bibtexparser &#8212; see Figure 2</text>
+        <line class="edge" x1="330" y1="396" x2="330" y2="420" marker-end="url(#ah-a)" />
+
+        <!-- feedback loop (amber, left rail) -->
+        <path class="edge warn" d="M120,452 L84,452 L84,360 L120,360" marker-end="url(#ah-a-warn)" />
+        <text class="mono warn-text" transform="rotate(-90 70 406)" x="70" y="406" text-anchor="middle">fix loop &#183; &#8804;3&#215;</text>
+
+        <!-- stores -->
+        <line class="edge" x1="330" y1="476" x2="330" y2="500" marker-end="url(#ah-a)" />
+        <rect class="box" x="54" y="504" width="176" height="52" rx="7" />
+        <text class="t-title" x="142" y="524" text-anchor="middle" style="font-size:11.5px">Project store</text>
+        <text class="mono t-sub" x="142" y="539" text-anchor="middle">content-addressed &#183; sha256</text>
+        <rect class="box" x="242" y="504" width="150" height="52" rx="7" />
+        <text class="t-title" x="317" y="524" text-anchor="middle" style="font-size:11.5px">SQLite</text>
+        <text class="mono t-sub" x="317" y="539" text-anchor="middle">ADK sessions</text>
+        <rect class="box" x="404" y="504" width="200" height="52" rx="7" />
+        <text class="t-title" x="504" y="524" text-anchor="middle" style="font-size:11.5px">analysis-venv</text>
+        <text class="mono t-sub" x="504" y="539" text-anchor="middle">numpy &#183; pandas &#183; statsmodels</text>
+      </svg>
+    </div>
+    <figcaption>
+      Every backend component runs on a single Compute Engine VM. The browser reaches it
+      over HTTPS through <code>Caddy</code>; <code>FastAPI</code> hands each chat turn to an
+      ADK <code>Runner</code>, which calls Gemini 3.7 Flash on Vertex AI and streams
+      results back to the UI over Server-Sent Events. The agent's file edits never reach
+      the user directly &mdash; they are driven through the compile-verify pipeline first,
+      and a version is snapshotted only when the build is clean.
+    </figcaption>
+  </figure>
+
+  <figure>
+    <div class="fig-head">
+      <span class="fig-tag">Figure 2</span>
+      <span class="fig-title">The Taskmaster loop &mdash; edit to saved version, unattended</span>
+    </div>
+    <div class="canvas">
+      <svg class="diagram" viewBox="0 0 1000 250" role="img"
+           aria-label="After the agent edits a .tex file, the backend compiles every language variant with TeX Live, checks glyph coverage with PyMuPDF, and branches on errors. On errors it sends the error list back to the agent for up to three fix rounds; when clean it audits citations against a fetch ledger, then writes a content-addressed snapshot and streams the result to the UI.">
+        <defs>
+          <marker id="ah-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="ah-neutral" />
+          </marker>
+          <marker id="ah-b-warn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="ah-warn" />
+          </marker>
+        </defs>
+
+        <rect class="box" x="20" y="70" width="150" height="60" rx="8" />
+        <text class="t-title" x="95" y="95" text-anchor="middle" style="font-size:11.5px">Agent edits</text>
+        <text class="mono t-sub" x="95" y="111" text-anchor="middle">.tex, sandboxed</text>
+
+        <line class="edge" x1="170" y1="100" x2="194" y2="100" marker-end="url(#ah-b)" />
+
+        <rect class="box" x="196" y="70" width="176" height="60" rx="8" />
+        <text class="t-title" x="284" y="95" text-anchor="middle" style="font-size:11.5px">Compile every variant</text>
+        <text class="mono t-sub" x="284" y="111" text-anchor="middle">pdflatex / xelatex / lualatex</text>
+
+        <line class="edge" x1="372" y1="100" x2="396" y2="100" marker-end="url(#ah-b)" />
+
+        <rect class="box" x="398" y="70" width="152" height="60" rx="8" />
+        <text class="t-title" x="474" y="95" text-anchor="middle" style="font-size:11.5px">Glyph coverage</text>
+        <text class="mono t-sub" x="474" y="111" text-anchor="middle">PyMuPDF vs. PDF text</text>
+
+        <line class="edge" x1="550" y1="100" x2="586" y2="100" marker-end="url(#ah-b)" />
+
+        <polygon class="diamond" points="626,68 668,100 626,132 584,100" />
+        <text class="t-title" x="626" y="104" text-anchor="middle" style="font-size:11px">errors?</text>
+
+        <line class="edge" x1="668" y1="100" x2="700" y2="100" marker-end="url(#ah-b)" />
+        <text class="mono t-lbl" x="684" y="92" text-anchor="middle">no</text>
+
+        <rect class="box" x="702" y="70" width="140" height="60" rx="8" />
+        <text class="t-title" x="772" y="95" text-anchor="middle" style="font-size:11.5px">Citation audit</text>
+        <text class="mono t-sub" x="772" y="111" text-anchor="middle">ledger vs. .bib</text>
+
+        <line class="edge" x1="842" y1="100" x2="866" y2="100" marker-end="url(#ah-b)" />
+
+        <rect class="box" x="868" y="70" width="120" height="60" rx="8" />
+        <text class="t-title" x="928" y="95" text-anchor="middle" style="font-size:11.5px">Snapshot</text>
+        <text class="mono t-sub" x="928" y="111" text-anchor="middle">sha256 &#8594; UI</text>
+
+        <!-- feedback -->
+        <path class="edge warn" d="M626,132 L626,196 L95,196 L95,132" marker-end="url(#ah-b-warn)" />
+        <text class="mono warn-text" x="360" y="212" text-anchor="middle">yes &#8212; error list back to the agent, up to 3 rounds</text>
+      </svg>
+    </div>
+    <figcaption>
+      The loop is plain Python around the ADK <code>Runner</code>, not an ADK
+      <code>LoopAgent</code>: compilation has to happen the moment a file changes, and the
+      <code>LoopAgent</code> body is itself an agent with no seam for an external build
+      step. A <code>pdf=true</code> result is not success &mdash; on one run a Japanese
+      companion produced a PDF with 0 of 41 characters rendered, which only the glyph
+      check caught.
+    </figcaption>
+  </figure>
+
+  <div class="legend">
+    <div><span class="swatch cloud"></span> Google Cloud service</div>
+    <div><span class="swatch box"></span> component on the VM</div>
+    <div><span class="swatch dash"></span> external third party</div>
+    <div><span class="swatch warn"></span> automated retry</div>
+  </div>
+
+  <h2 class="notes-h">What the diagram leaves out</h2>
+  <div class="notes">
+    <div class="note">
+      <b>The sandbox is a subclass</b>
+      <span>Writes are confined to the project's <code>files/</code> directory by a path
+      guard in a custom ADK <code>Environment</code> &mdash; reference data is read-only,
+      shell commands are approval-gated. Safety is structural, not a hook.</span>
+    </div>
+    <div class="note">
+      <b>Citation honesty is a check, not a rule</b>
+      <span>Every entry returned by <code>get_bibtex</code> is recorded; after the turn
+      any <code>.bib</code> entry that skipped the ledger is flagged as possibly
+      fabricated.</span>
+    </div>
+    <div class="note">
+      <b>12 languages, zero code per language</b>
+      <span>Engine choice and preamble rules live in YAML profiles. A companion
+      translation adapts the preamble deterministically; the model only translates
+      prose.</span>
+    </div>
+    <div class="note">
+      <b>Versions dedupe</b>
+      <span>Snapshots are content-addressed &mdash; figures and <code>.sty</code> files
+      are stored once across every version, not copied per turn.</span>
+    </div>
+  </div>
+
+  <footer>
+    <span>paper-studio.siruizou.com</span>
+    <span>GET /api/health &rarr; {"ok": true}</span>
+    <span>GCP project gen-lang-client-0072780516</span>
+  </footer>
+</div>

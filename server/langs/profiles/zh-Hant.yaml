@@ -1,0 +1,14 @@
+code: zh-Hant
+name_native: 繁體中文
+name_en: Chinese (Traditional)
+engine: xelatex
+preamble:
+  - \usepackage[UTF8]{ctex}
+insert_before: [hyperref]
+remove_packages: [fontenc, inputenc, lmodern, times, mathptmx, newtxtext, newtxmath]
+glyph_probe: 中文排版測試
+fonts_hint: >-
+  需要繁体字形。macOS 用系统字体即可；Linux 装 fonts-noto-cjk。
+  若 ctex 找不到字体，可显式指定：usepackage[UTF8,fontset=fandol]{ctex}
+term_policy: >-
+  術語用臺灣或香港學界通行譯法；模型名、資料集名、指標名保留原文；人名不譯。

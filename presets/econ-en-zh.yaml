@@ -1,0 +1,10 @@
+name: econ-en-zh
+label: 经济学 · 英文 + 中文对照
+description: 英文正文，生成简体中文对照版。写作遵循 econ-write（Cochrane / McCloskey 等）。
+languages:
+  paper: en
+  companions: [zh-Hans]
+  chat: auto
+skills:
+  resident: []
+  onDemand: [econ-write]

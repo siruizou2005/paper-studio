@@ -1,0 +1,19 @@
+code: he
+name_native: עברית
+name_en: Hebrew
+engine: xelatex
+preamble:
+  - \usepackage{polyglossia}
+  - \setmainlanguage{hebrew}
+  - \setotherlanguage{english}
+  - \newfontfamily\hebrewfont[Script=Hebrew]{Frank Ruehl CLM}
+insert_before: [hyperref]
+remove_packages: [babel, fontenc, inputenc, lmodern, times, mathptmx]
+rtl: true
+glyph_probe: בדיקת סדר
+fonts_hint: >-
+  需要 Culmus 字体（Frank Ruehl CLM）。安装：tlmgr install culmus，
+  或 Linux 上 apt install culmus texlive-lang-other。
+term_policy: >-
+  השתמש במונחים אקדמיים עבריים מקובלים; שמור שמות מודלים, מאגרי נתונים
+  ומדדים בשפת המקור.
