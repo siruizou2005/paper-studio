@@ -99,7 +99,7 @@ flowchart LR
 | Layer | Stack | Notes |
 |---|---|---|
 | Frontend | React 18, TypeScript, Zustand, CodeMirror 6, pdf.js, react-i18next | Source / PDF / translation panes side by side; click the PDF to jump to source (SyncTeX); diff & version drawer; in-app skill and language editors. UI in English or 简体中文. |
-| API | FastAPI, Uvicorn, SSE | Same origin serves the built SPA. `/api/health` is always unauthenticated. |
+| API | FastAPI, Uvicorn, SSE | Same origin serves the built SPA. On a public deployment only the model-invoking endpoints require the shared token; everything else (browsing, PDFs, history) is open. |
 | Agent | **Google ADK 2.8 (Python)** — `LlmAgent`, `Runner`, `DatabaseSessionService`, `SkillToolset`, `EnvironmentToolset`, `FunctionTool` | See [below](#how-the-agent-is-built-google-adk). |
 | Model | **Gemini 3.7 Flash** via Vertex AI (`global` endpoint) or the Gemini API | Model is per-project configurable; the picker marks which ids satisfy the "Gemini 3.5 or newer" rule. |
 | LaTeX | TeX Live, pylatexenc, PyMuPDF, bibtexparser, SyncTeX | Multi-engine compile, preamble injection, glyph verification, citation audit, bidirectional PDF↔source. |
@@ -110,25 +110,21 @@ flowchart LR
 
 ## Live demo — for judges
 
-### 1. Health check (no authentication)
+**https://paper-studio.siruizou.com**
+
+Open the URL and you can browse the pre-loaded projects, read the source and the compiled
+PDFs, page through version history, and take the guided tour — no credentials needed.
+
+The **AI features** (agent chat, companion-version generation) need a shared access token,
+provided with the hackathon submission. Opening the site with it once stores it locally
+and strips it from the URL. Health check, always open:
 
 ```bash
 curl https://paper-studio.siruizou.com/api/health
 # {"ok": true, "version": "2.0.0", "model": "gemini-3.7-flash"}
 ```
 
-### 2. Open the app
-
-```
-https://paper-studio.siruizou.com/?token=<ACCESS_TOKEN>
-```
-
-> **Reviewers:** the access token is in the Devpost submission's *Testing Instructions*
-> field. The link stores the token in `localStorage` and strips it from the address bar;
-> after the first visit the bare domain works. Use a fresh token link on each new
-> browser/device.
-
-### 3. What to try
+### What to try (with the access token)
 
 | Try this | What you should see |
 |---|---|
@@ -249,7 +245,7 @@ is required for a local run except a model credential.
 | `GOOGLE_API_KEY` | — | Gemini API key (when not using Vertex AI). |
 | `GOOGLE_APPLICATION_CREDENTIALS` | — | Path to a service-account JSON key (optional). |
 | `PAPER_MODEL` | `gemini-3.7-flash` | Default model id for new projects. |
-| `PAPER_STUDIO_TOKEN` | _(empty)_ | Shared access token for public deployments. Empty = no check (local dev). `/api/health` is never checked. |
+| `PAPER_STUDIO_TOKEN` | _(empty)_ | Shared token gating the model-invoking endpoints on a public deployment. Empty = no check (local dev). Browsing and `/api/health` are never gated. |
 | `S2_API_KEY` | — | Semantic Scholar API key (optional; without it the public rate limit is easy to hit). |
 | `PAPER_STUDIO_DATA` | `./data` | Runtime project store location. |
 | `PAPER_STUDIO_HOME` | `~/.paper-studio` | User-level skills / presets / settings. |
