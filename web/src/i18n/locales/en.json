@@ -72,7 +72,9 @@
     "emptyBody": "In <b>Write</b> mode the assistant edits your paper, then compiles, fixes its own errors and snapshots a version.<br/><b>Ask</b> mode never writes files.<br/>Select text in the source or the PDF to bring it into the conversation.",
     "solidifyEmpty": "Talk to the assistant first — there is nothing to distill yet",
     "allowRun": "Allow for this turn",
-    "allowRunHint": "Stop asking for the rest of this turn; the next turn asks again"
+    "allowRunHint": "Stop asking for the rest of this turn; the next turn asks again",
+    "tokenLock": "The assistant is read-only here. Open the site with the ?token=… link (it's in the Devpost testing instructions) to send messages — browsing, the PDF and the tour all work without it.",
+    "tokenLockShort": "Read-only — an access token is needed to use the assistant"
   },
   "settings": {
     "title": "Project settings",

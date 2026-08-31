@@ -318,6 +318,12 @@ select.bare:hover { background: var(--line-soft); }
   width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px;
   font-family: var(--font-ui); font-size: 13.5px; min-height: 62px; max-height: 240px; background: var(--panel);
 }
+.chat-input textarea:disabled { opacity: .55; cursor: not-allowed; }
+.token-lock {
+  font-size: 12px; line-height: 1.6; color: var(--muted);
+  background: var(--accent-soft); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+}
 .chat-input .row { display: flex; align-items: center; gap: 7px; margin-top: 8px; }
 .chat-input .row.controls { flex-wrap: wrap; gap: 3px; margin-top: 7px; }
 .chat-input .row.controls .drop-btn { max-width: 100%; }

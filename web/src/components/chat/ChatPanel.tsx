@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useChat, type Turn } from '../../store/chat'
+import { hasToken } from '../../api/client'
 import { useProject } from '../../store/project'
 import ModelPicker from './ModelPicker'
 import type { Block } from '../../types'
@@ -15,6 +16,8 @@ export default function ChatPanel() {
   const [solidify, setSolidify] = useState(false)
   const logRef = useRef<HTMLDivElement>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
+  // 公网部署未带 token 时：可以浏览、翻历史、走导览，但发不了 agent 回合
+  const locked = !hasToken()
 
   useEffect(() => { if (projectId) void c.init(projectId) }, [projectId]) // eslint-disable-line
   useEffect(() => {
@@ -32,7 +35,7 @@ export default function ChatPanel() {
 
   const send = () => {
     const v = text.trim()
-    if (!v || c.streaming) return
+    if (!v || c.streaming || locked) return
     setText('')
     void c.send(v)
   }
@@ -113,6 +116,7 @@ export default function ChatPanel() {
       </div>
 
       <div className="chat-input">
+        {locked && <div className="token-lock">{t('chat.tokenLock')}</div>}
         {c.context.map((cx, i) => (
           <div key={i} className="context-chip">
             <span className="txt">{cx.source ? `[${cx.source}] ` : ''}{cx.text}</span>
@@ -122,7 +126,8 @@ export default function ChatPanel() {
           </div>
         ))}
         <textarea
-          ref={taRef} value={text} placeholder={t('chat.placeholder')} rows={2}
+          ref={taRef} value={text} rows={2} disabled={locked}
+          placeholder={locked ? t('chat.tokenLockShort') : t('chat.placeholder')}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send() }
@@ -135,7 +140,7 @@ export default function ChatPanel() {
           <span style={{ flex: 1, fontSize: 11, color: 'var(--faint)' }}>⌘↵</span>
           {c.streaming
             ? <button className="btn sm" onClick={() => void c.stop()}>■ {t('chat.stop')}</button>
-            : <button className="btn sm primary" onClick={send} disabled={!text.trim()}>
+            : <button className="btn sm primary" onClick={send} disabled={locked || !text.trim()}>
                 {t('chat.send')}
               </button>}
         </div>

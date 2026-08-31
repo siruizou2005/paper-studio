@@ -157,7 +157,20 @@ export const useChat = create<ChatState>((set, get) => ({
     const { mode, context } = get()
     // 先把用户这句话放进回合列表，别等服务端回声
     set((s) => ({ ...empty, streaming: true, context: [], turns: [...s.turns, { user: { text, mode, context }, blocks: [] }] }))
-    await api.sendMessage(pid, cid, { text, mode, context })
+    try {
+      await api.sendMessage(pid, cid, { text, mode, context })
+    } catch (e) {
+      // 起回合就失败（最常见：公网部署未带 token）——把错误落进这一轮，别卡在 streaming
+      set((s) => {
+        const turns = [...s.turns]
+        turns[turns.length - 1] = {
+          ...turns[turns.length - 1],
+          blocks: [{ type: 'event', kind: 'error', text: (e as Error).message }],
+        }
+        return { streaming: false, turns }
+      })
+      return
+    }
     get().attach()
   },
 

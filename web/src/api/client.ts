@@ -5,8 +5,11 @@ import type {
 
 const BASE = '/api'
 
-// 部署到公网时后端可能要求共享 token；本地开发留空
+// 部署到公网时后端要求共享 token 才能用 AI 功能；本地开发留空
 const token = () => localStorage.getItem('ps.token') || ''
+
+/** 有没有配 token —— 前端据此提前禁用 AI 相关入口（浏览不受影响）。 */
+export const hasToken = () => !!token()
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = { ...(init?.headers as Record<string, string>) }
@@ -17,7 +20,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`${BASE}${path}`, { ...init, headers })
   if (!r.ok) {
     let detail = r.status === 401
-      ? '访问令牌无效或未设置。请用带 ?token=... 的链接打开本站。'
+      ? 'AI 功能需要访问令牌。请用带 ?token=… 的链接打开本站（令牌在 Devpost 测试说明里）。'
       : `${r.status} ${r.statusText}`
     try {
       const j = await r.json()

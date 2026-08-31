@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -34,16 +35,30 @@ app.add_middleware(
 )
 
 
+# 只有真正调用模型的端点需要 token（要凭据、按量计费）。其余 API 对所有人开放，
+# 未带 token 的访客照样能浏览项目、看 PDF、翻历史对话、走导览 —— 只是发不了 agent 回合。
+_AI_ENDPOINTS = re.compile(
+    r"^/api/(?:"
+    r"approvals/[^/]+"
+    r"|projects/[^/]+/translate-init"
+    r"|projects/[^/]+/translate-stream"
+    r"|projects/[^/]+/chats/[^/]+/(?:message|stream|abort)"
+    r")/?$"
+)
+
+
 @app.middleware("http")
 async def access_token_guard(request: Request, call_next):
-    """部署到公网时用共享 token 挡一下。留空 = 不校验（本地开发）。"""
-    # /api/health 放开：给监控和部署自检用，不含任何敏感信息
-    guarded = request.url.path.startswith("/api") and request.url.path != "/api/health"
-    if config.ACCESS_TOKEN and guarded:
+    """公网部署时，调用模型的端点要带共享 token（见 _AI_ENDPOINTS）。
+    PAPER_STUDIO_TOKEN 留空 = 完全不校验（本地开发）。"""
+    if config.ACCESS_TOKEN and _AI_ENDPOINTS.match(request.url.path):
         supplied = (request.headers.get("x-access-token")
                     or request.query_params.get("token") or "")
         if supplied != config.ACCESS_TOKEN:
-            return JSONResponse({"detail": "invalid access token"}, status_code=401)
+            return JSONResponse(
+                {"detail": "AI 功能需要访问令牌。请用带 ?token=… 的链接打开本站。"},
+                status_code=401,
+            )
     return await call_next(request)
 
 
